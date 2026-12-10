@@ -4,6 +4,8 @@
 
 A time series analysis of the monthly JPY/USD exchange rate from 2021 to 2025, using ARIMA models in R to produce a one-month-ahead forecast.
 
+**[Read the full analysis with charts →](yen_dollar_forecast.md)**
+
 ## Data
 
 - **Source:** [FRED, Federal Reserve Bank of St. Louis](https://fred.stlouisfed.org/series/DEXJPUS), series DEXJPUS (Japanese yen to one U.S. dollar)
@@ -33,13 +35,15 @@ The actual rate fell inside the prediction interval, about 1.4 yen below the for
 
 1. Install [R](https://www.r-project.org/) and [RStudio](https://posit.co/download/rstudio-desktop/). The analysis uses base R only, so no extra packages are needed beyond `rmarkdown` for knitting.
 2. Open `yen_dollar_forecast.Rmd` in RStudio with `DEXJPUS.csv` in the same folder.
-3. Click **Knit** to run every step and produce the report with all charts.
+3. Click **Knit** to run every step and rebuild `yen_dollar_forecast.md` with all charts.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `yen_dollar_forecast.Rmd` | The full analysis: plots, model fitting, diagnostics, and the forecast |
+| `yen_dollar_forecast.md` | The knitted report with every chart and output (view this on GitHub) |
+| `yen_dollar_forecast.Rmd` | The R Markdown source: plots, model fitting, diagnostics, and the forecast |
+| `yen_dollar_forecast_files/` | Chart images used by the report |
 | `DEXJPUS.csv` | Monthly exchange rate data from FRED |
 
 ## Limitations
