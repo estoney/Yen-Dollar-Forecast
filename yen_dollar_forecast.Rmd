@@ -1,0 +1,173 @@
+---
+title: "Forecasting the Yen–Dollar Exchange Rate"
+author: "Ethan Stonecipher"
+output: github_document
+date: "2026-05-12"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+dex = read.csv('DEXJPUS.csv')
+```
+
+# Understand the problem & data
+Monthly Japanese yen per U.S. dollar, 2021–2025 (FRED series DEXJPUS).
+
+```{r}
+plot.ts(dex$DEXJPUS, main = 'Japanese Yen to U.S Dollar Exchange Rate', ylab = 'Japanese Yen to One U.S Dollar')
+```
+
+The mean is not constant over time, so the original series is not stationary.
+
+# Differenced data
+The mean changes but the variance looks roughly constant, so we difference the series once.
+
+```{r}
+differenced_data2 = diff(dex$DEXJPUS)
+plot.ts(differenced_data2, ylab = 'Differences', main = 'Differences of Japanese Yen to U.S. Dollar Exchange Rate')
+```
+
+The differenced series has a constant mean and variance, so it is stationary.
+
+# Model Specification
+```{r}
+acf(differenced_data2, main = 'Autocorrelation Function of Differenced DEXJPUS')
+```
+
+```{r}
+pacf(differenced_data2, main = 'Partial Autocorrelation Function of Differenced DEXJPUS')
+```
+
+Only the first lag is significant in both the ACF and PACF, so we consider AR(1), MA(1), and ARMA(1,1) on the differenced data.
+
+arima(time_series, order = c(p, d, q)): p is the AR order, d is the degree of differencing, and q is the moving average order.
+
+# Model Estimation
+## AR(1)
+```{r}
+modelAR=arima(dex$DEXJPUS,order =c(1,1,0))
+modelAR
+```
+
+95% confidence interval for the AR(1) coefficient:
+
+```{r}
+z = qnorm(0.975, mean = 0, sd = 1)
+0.3209 - z*0.1220
+0.3209 + z*0.1220
+```
+
+## MA(1)
+```{r}
+modelMA=arima(dex$DEXJPUS,order =c(0,1,1))
+modelMA
+```
+
+95% confidence interval for the MA(1) coefficient:
+
+```{r}
+0.4532 - z*0.1289
+0.4532 + z*0.1289
+```
+
+## ARMA(1,1)
+```{r}
+modelARMA=arima(dex$DEXJPUS,order =c(1,1,1))
+modelARMA
+```
+
+95% confidence intervals for the AR(1) and MA(1) coefficients:
+
+```{r}
+-.1722 - z*0.2441
+-.1722 + z*0.2441
+```
+
+```{r}
+.5877 - z*0.1941
+.5877 + z*0.1941
+```
+
+If 0 is not in the interval, we reject the null hypothesis that the coefficient equals 0. The AR(1) coefficient's interval contains 0, so it is not significant and ARMA(1,1) is not used.
+
+# Diagnostic Checking
+## AR(1)
+```{r}
+plot.ts(modelAR$residuals, ylab = 'Residuals', main = 'Time Series of Residuals')
+```
+
+```{r}
+acf(modelAR$residuals, main = 'Autocorrelation Function of Residuals')
+```
+
+```{r}
+Box.test(modelAR$residuals, lag = 10, type = 'Ljung-Box', fitdf = 1)
+```
+
+```{r}
+hist(modelAR$residuals, main = 'Histogram of Residuals', xlab = 'Residuals')
+```
+
+```{r}
+qqnorm(modelAR$residuals)
+```
+
+```{r}
+shapiro.test(modelAR$residuals)
+```
+
+## MA(1)
+```{r}
+plot.ts(modelMA$residuals, ylab = 'Residuals', main = 'Time Series of Residuals')
+```
+
+```{r}
+acf(modelMA$residuals, main = 'Autocorrelation Function of Residuals')
+```
+
+```{r}
+Box.test(modelMA$residuals, lag = 10, type = 'Ljung-Box', fitdf = 1)
+```
+
+```{r}
+hist(modelMA$residuals, main = 'Histogram of Residuals', xlab = 'Residuals')
+```
+
+```{r}
+qqnorm(modelMA$residuals)
+```
+
+```{r}
+shapiro.test(modelMA$residuals)
+```
+
+Both models' residuals are uncorrelated and centered on zero, but neither fully satisfies normality at α = 0.05. MA(1) passes at α = 0.01; AR(1) does not.
+
+# Model Assessment
+MA(1) is the final model: its coefficient is significant and every assumption holds except normality at α = 0.05.
+
+```{r}
+modelMA
+```
+
+# Model Deployment
+One-month-ahead forecast with a 95% prediction interval:
+
+```{r}
+forecast = predict(modelMA, n.ahead=1)
+forecast$pred
+```
+
+```{r}
+forecast$se
+```
+
+```{r}
+forecast$pred - z*forecast$se
+forecast$pred + z*forecast$se
+```
+
+The actual exchange rate was 154.34, inside the 95% prediction interval.
